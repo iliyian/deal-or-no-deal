@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#050f0b">
+  <meta name="description" content="一掷千金（Deal or No Deal）在线游戏：26 只手提箱，逐轮开箱，银行家来电报价，成交还是继续赌？">
+  <title>一掷千金 · 在线游戏秀</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23071b15'/%3E%3Crect x='12' y='22' width='40' height='28' rx='4' fill='%23e6b56b'/%3E%3Cpath d='M24 22v-4a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v4' fill='none' stroke='%23ffdf9e' stroke-width='4'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-size='20' font-weight='700' fill='%23071b15' font-family='serif'%3E千%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
+  <div class="app" id="app">
+    <header class="marquee">
+      <div class="bulbs bulbs--top" aria-hidden="true"></div>
+      <p class="kicker">CLAW STUDIO 呈献 · 在线游戏秀</p>
+      <h1 class="logo">一掷千金</h1>
+      <p class="sub">DEAL OR NO DEAL</p>
+      <p class="tagline">一只手提箱，一通电话，一场心跳博弈</p>
+      <div class="bulbs bulbs--bottom" aria-hidden="true"></div>
+    </header>
+
+    <div class="layout">
+      <main class="stage panel" id="stage">
+        <div class="status-row">
+          <div class="my-case" id="myCase" aria-live="polite">
+            <span class="my-case-label">你的箱子</span>
+            <span class="my-case-num" id="myCaseNum">--</span>
+          </div>
+          <div class="round-copy">
+            <p class="eyebrow" id="roundLabel">BEFORE THE SHOW</p>
+            <h2 class="round-title" id="instruction">选择你的幸运箱</h2>
+            <p class="round-sub" id="roundSub">一只手提箱，一通电话，一场心跳博弈。</p>
+          </div>
+          <div class="round-chip" id="roundChip" hidden>
+            <span class="round-chip-num" id="remainCount">6</span>
+            <span class="round-chip-label">本轮还需开启</span>
+          </div>
+        </div>
+
+        <div class="case-grid" id="caseGrid" role="group" aria-label="手提箱"></div>
+
+        <div class="stage-foot">
+          <span class="foot-hint" id="footHint">先挑一只箱子，它会一直陪到最后一刻。</span>
+        </div>
+      </main>
+
+      <aside class="sidebar">
+        <section class="panel banker" id="bankerPanel" aria-live="polite">
+          <div class="banker-head">
+            <div class="banker-id"><span class="live-dot" aria-hidden="true"></span> 银行家专线</div>
+            <span class="banker-status" id="bankerStatus">待机</span>
+          </div>
+          <div class="banker-body" id="bankerBody"></div>
+        </section>
+
+        <section class="panel board-panel">
+          <div class="panel-title"><h3>奖金榜</h3><span id="boardMeta">剩余 26 箱</span></div>
+          <div class="board" id="board"></div>
+        </section>
+
+        <section class="panel feed-panel">
+          <div class="panel-title"><h3>现场记录</h3><span id="feedMeta">尚无记录</span></div>
+          <ol class="feed" id="feed"><li class="feed-empty">银行家还没打来第一通电话。</li></ol>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="footer">
+      <button id="rulesBtn" class="link-btn" type="button">游戏规则</button>
+      <span class="dot" aria-hidden="true">·</span>
+      <button id="soundBtn" class="link-btn" type="button">音效：开</button>
+      <span class="dot" aria-hidden="true">·</span>
+      <span id="statsLine">已玩 0 局</span>
+    </footer>
+  </div>
+
+  <!-- 开场 -->
+  <div class="overlay" id="introOverlay" role="dialog" aria-modal="true" aria-labelledby="introTitle">
+    <div class="overlay-card intro-card">
+      <p class="eyebrow">WELCOME TO THE STUDIO</p>
+      <h2 id="introTitle">今晚，银行家亲自来电</h2>
+      <p class="intro-lead">从手提箱里挑一只属于你的幸运箱，再逐轮开启其余的箱子。每轮结束，银行家都会报出一个价格——<strong>成交，还是继续赌？</strong></p>
+      <ul class="rules-list">
+        <li><span>01</span><p>26 只手提箱藏着 ¥1 到 ¥1,000,000 的奖金，你先挑走一只。</p></li>
+        <li><span>02</span><p>每轮按提示打开若干箱子，开出的金额会从奖金榜上划掉。</p></li>
+        <li><span>03</span><p>银行家根据剩余金额报价：成交就拿走报价，拒绝就继续开箱。</p></li>
+        <li><span>04</span><p>只剩两只箱子时，若拒绝最终报价，可决定换箱或坚守。</p></li>
+      </ul>
+      <div class="mode-switch" role="group" aria-label="游戏模式">
+        <button type="button" class="mode-btn is-active" data-mode="standard">标准赛 · 26 箱</button>
+        <button type="button" class="mode-btn" data-mode="quick">极速赛 · 12 箱</button>
+      </div>
+      <button type="button" class="btn btn-gold btn-xl" id="startBtn">入座开玩 <span aria-hidden="true">→</span></button>
+      <p class="intro-stats" id="introStats"></p>
+    </div>
+  </div>
+
+  <!-- 结算 -->
+  <div class="overlay" id="resultOverlay" role="dialog" aria-modal="true" aria-labelledby="resultTitle" hidden>
+    <div class="overlay-card result-card">
+      <p class="eyebrow" id="resultEyebrow">FINAL CALL</p>
+      <h2 id="resultTitle">成交！</h2>
+      <p class="result-amount" id="resultAmount">¥0</p>
+      <p class="result-rating" id="resultRating">—</p>
+      <div class="result-facts" id="resultFacts"></div>
+      <div class="result-actions">
+        <button type="button" class="btn btn-gold" id="againBtn">再来一局</button>
+        <button type="button" class="btn btn-ghost" id="shareBtn">复制战绩</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 规则 -->
+  <div class="overlay" id="rulesOverlay" role="dialog" aria-modal="true" aria-labelledby="rulesTitle" hidden>
+    <div class="overlay-card">
+      <p class="eyebrow">HOW TO PLAY</p>
+      <h2 id="rulesTitle">游戏规则</h2>
+      <ul class="rules-list">
+        <li><span>01</span><p>开局先从 26 只手提箱里挑一只作为「你的幸运箱」，封存到最后。</p></li>
+        <li><span>02</span>每轮按提示依次打开若干只手提箱。开箱顺序固定为 6、5、4、3、2、1、1、1、1，共九轮；极速赛为 12 箱，按 4、3、2、1、1 进行。</p></li>
+        <li><span>03</span>每轮结束，银行家会根据场上剩余金额的期望值、轮次进度和一点随机性给出报价。成交就拿走报价；不成交则进入下一轮。</p></li>
+        <li><span>04</span>只剩两只箱子时，银行家给出最终报价。若拒绝，可在「换箱」与「坚守」之间二选一，然后双方开箱：选中的箱子里的金额就是奖金。</p></li>
+        <li><span>05</span>报价永远低于剩余金额的期望值（约 50%～82%），越到后期越接近真实价值。银行家从不做亏本买卖。</p></li>
+      </ul>
+      <button class="btn btn-gold btn-xl" id="rulesClose" type="button">知道了</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
